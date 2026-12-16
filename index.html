@@ -341,8 +341,10 @@ html.motion .nav a.active .nav-count { animation: mo-pop var(--mo-std) var(--mo-
 .mo-nav-ind {
   position: absolute; left: 12px; right: 12px; border-radius: 9px; z-index: 0; pointer-events: none;
   background: linear-gradient(90deg, rgba(99, 102, 241, .35), rgba(99, 102, 241, .12)); box-shadow: inset 3px 0 0 #818cf8;
-  transition: transform var(--mo-slow) var(--mo-ease-emph), opacity var(--mo-fast) linear;
+  transition: transform var(--mo-slow) var(--mo-ease-emph), left var(--mo-slow) var(--mo-ease-emph), width var(--mo-slow) var(--mo-ease-emph), opacity var(--mo-fast) linear;
 }
+/* o indicador é posicionado em relação ao próprio menu */
+html.motion .nav { position: relative; }
 html.motion .nav.mo-sliding a.active { background: transparent; box-shadow: none; }
 html.motion .sidebar { transition: width var(--mo-std) var(--mo-ease); }
 html.motion .collapse-btn svg { transition: transform var(--mo-std) var(--mo-ease); }
@@ -4455,25 +4457,42 @@ td.muted { color: var(--muted); font-size: 12px; }
   }
 
   // ---------------------------------------------------------- menu: indicador que desliza
-  function activeTop() {
-    const a = document.querySelector('#nav a.active');
-    return a ? a.offsetTop : null;
+  // Posição do item dentro do menu (#nav). Soma os offsets até o menu: os subitens ficam dentro de
+  // .nav-group-items (position: relative), então o offsetTop sozinho é relativo ao grupo, não ao menu.
+  // offsets ignoram transform, então a entrada em cascata dos subitens não atrapalha a medida.
+  function boxIn(el, nav) {
+    let top = 0, left = 0, n = el;
+    while (n && n !== nav) { top += n.offsetTop; left += n.offsetLeft; n = n.offsetParent; }
+    if (n !== nav) return null;
+    return { top: top, left: left, width: el.offsetWidth, height: el.offsetHeight };
   }
-  function slideIndicator(fromTop) {
+  function activeTop() {
     const nav = document.getElementById('nav');
     const a = nav && nav.querySelector('a.active');
-    if (!a || fromTop === null || fromTop === a.offsetTop) return;
+    return a ? boxIn(a, nav) : null;
+  }
+  function slideIndicator(from) {
+    const nav = document.getElementById('nav');
+    const a = nav && nav.querySelector('a.active');
+    const to = a && boxIn(a, nav);
+    if (!to || !from || (from.top === to.top && from.left === to.left)) return;
     const ind = document.createElement('div');
     ind.className = 'mo-nav-ind';
     ind.style.top = '0';
-    ind.style.height = a.offsetHeight + 'px';
-    ind.style.transform = 'translateY(' + fromTop + 'px)';
+    ind.style.left = from.left + 'px';
+    ind.style.right = 'auto';
+    ind.style.width = from.width + 'px';
+    ind.style.height = from.height + 'px';
+    ind.style.transform = 'translateY(' + from.top + 'px)';
     ind.style.transition = 'none';
     nav.appendChild(ind);
     nav.classList.add('mo-sliding');
     void ind.offsetWidth;
     ind.style.transition = '';
-    ind.style.transform = 'translateY(' + a.offsetTop + 'px)';
+    ind.style.left = to.left + 'px';
+    ind.style.width = to.width + 'px';
+    ind.style.height = to.height + 'px';
+    ind.style.transform = 'translateY(' + to.top + 'px)';
     const end = () => { nav.classList.remove('mo-sliding'); ind.remove(); };
     ind.addEventListener('transitionend', end, { once: true });
     setTimeout(end, ms(600));
