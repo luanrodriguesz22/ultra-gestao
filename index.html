@@ -321,6 +321,7 @@ th.col-toggle { width: 34px; padding-left: 4px; padding-right: 4px; cursor: defa
 /* ------------------------------------------------------------ 1. troca de tela */
 html.motion .mo-enter { animation: mo-rise var(--mo-slow) var(--mo-ease-emph) both; }
 html.motion .mo-stagger { animation: mo-rise var(--mo-slow) var(--mo-ease-emph) both; animation-delay: calc(var(--mo-i, 0) * 45ms * var(--mo-k)); }
+html.motion .mo-quick { animation: mo-fade calc(140ms * var(--mo-k)) var(--mo-ease) both; }
 html.motion .mo-row { animation: mo-fade-up var(--mo-std) var(--mo-ease) both; animation-delay: calc(var(--mo-i, 0) * 22ms * var(--mo-k)); }
 @keyframes mo-rise { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
 @keyframes mo-fade-up { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
@@ -2608,6 +2609,7 @@ td.muted { color: var(--muted); font-size: 12px; }
 
   let cfgCache = null;
   let indexCache = null;
+  let ltCache = null; // ct.leadtimes (Etapas e prazos), reaproveitado entre visitas
   const fstate = { sel: null, q: '', filter: null };
 
   /* ------------------------------------------------------------ utilitários */
@@ -2663,7 +2665,7 @@ td.muted { color: var(--muted); font-size: 12px; }
   }
 
   W().onObraChange(() => {
-    cfgCache = null; indexCache = null; docCache.clear();
+    cfgCache = null; indexCache = null; ltCache = null; docCache.clear();
     Object.assign(fstate, { sel: null, q: '', filter: null });
   });
 
@@ -3260,13 +3262,23 @@ td.muted { color: var(--muted); font-size: 12px; }
    * ==================================================================== */
   async function renderLeadTime(c) {
     setTitle('Etapas e prazos', 'Lead time de cada etapa das CTs cadastradas pelo Ultra Gestão');
-    c.innerHTML = `<div class="card"><div class="empty">Carregando etapas…</div></div>`;
     let items;
-    try { items = (await W().rpc('ct.leadtimes')).items; } catch (err) {
-      c.innerHTML = `<div class="banner error">${esc(err.message)}</div>`;
-      return;
+    if (ltCache) {
+      // Já carregadas nesta sessão: mostra na hora e confere a planilha em segundo plano.
+      items = ltCache;
+      const before = JSON.stringify(ltCache);
+      W().rpc('ct.leadtimes').then((r) => {
+        ltCache = r.items;
+        if (state.view === 'leadtime' && c.isConnected && JSON.stringify(r.items) !== before) renderLeadTime(c);
+      }).catch(() => { /* mantém os dados atuais */ });
+    } else {
+      c.innerHTML = `<div class="card"><div class="empty">Carregando etapas…</div></div>`;
+      try { items = ltCache = (await W().rpc('ct.leadtimes')).items; } catch (err) {
+        c.innerHTML = `<div class="banner error">${esc(err.message)}</div>`;
+        return;
+      }
+      if (state.view !== 'leadtime') return;
     }
-    if (state.view !== 'leadtime') return;
     const key = keyField();
     const rows = items.map((it) => {
       const r = findRow(it.id) || {};
@@ -3431,9 +3443,10 @@ td.muted { color: var(--muted); font-size: 12px; }
     return `<option value="">Todos os setores</option>${keys.map((k) => `<option value="${esc(k)}" ${sel === k ? 'selected' : ''}>${esc(k)} (${m.get(k)})</option>`).join('')}`;
   };
   let listCache = null;
+  let baseCache = null; // asa.defaults: listas e padrões do formulário (reaproveitado entre visitas)
   const imgCache = new Map(); // id do arquivo -> data URL (fotos das ASAs já abertas nesta sessão)
 
-  W().onObraChange(() => { listCache = null; Object.assign(lstate, { q: '', filter: null }); });
+  W().onObraChange(() => { listCache = null; baseCache = null; Object.assign(lstate, { q: '', filter: null }); });
 
   /* ------------------------------------------------------------ utilitários */
   function holderOf(status) {
@@ -3564,10 +3577,19 @@ td.muted { color: var(--muted); font-size: 12px; }
     if (lstate.owner !== u.email) {
       Object.assign(lstate, { owner: u.email, q: '', filter: u.role === 'Respondente' ? 'amt' : u.role === 'Solicitante' ? 'pec' : 'abertas' });
     }
-    c.innerHTML = '<div class="card"><div class="empty">Carregando ASAs…</div></div>';
     let data;
-    try { data = await loadList(true); } catch (err) { c.innerHTML = `<div class="banner error">${esc(err.message)}</div>`; return; }
-    if (state.view !== 'asa') return;
+    if (listCache) {
+      // Já carregada nesta sessão: mostra na hora e confere a planilha em segundo plano.
+      data = listCache;
+      const before = JSON.stringify(listCache.items);
+      loadList(true).then((d) => {
+        if (state.view === 'asa' && c.isConnected && JSON.stringify(d.items) !== before) renderAsaList(c);
+      }).catch(() => { /* mantém a lista atual */ });
+    } else {
+      c.innerHTML = '<div class="card"><div class="empty">Carregando ASAs…</div></div>';
+      try { data = await loadList(true); } catch (err) { c.innerHTML = `<div class="banner error">${esc(err.message)}</div>`; return; }
+      if (state.view !== 'asa') return;
+    }
     renderNav();
     const items = data.items.map((r) => {
       const h = holderOf(r.status);
@@ -4256,9 +4278,14 @@ td.muted { color: var(--muted); font-size: 12px; }
   async function renderAsaForm(c, data) {
     const isNew = !data;
     setTitle(isNew ? 'Nova ASA' : (data.controle.id), isNew ? 'Autorização de Serviços Adicionais' : 'Editar formulário da ASA');
-    c.innerHTML = '<div class="card"><div class="empty">Carregando…</div></div>';
     let base;
-    try { base = await W().rpc('asa.defaults'); } catch (err) { c.innerHTML = `<div class="banner error">${esc(err.message)}</div>`; return; }
+    if (baseCache) {
+      base = baseCache;
+      W().rpc('asa.defaults').then((b) => { baseCache = b; }).catch(() => { /* usa a cópia atual */ });
+    } else {
+      c.innerHTML = '<div class="card"><div class="empty">Carregando…</div></div>';
+      try { base = baseCache = await W().rpc('asa.defaults'); } catch (err) { c.innerHTML = `<div class="banner error">${esc(err.message)}</div>`; return; }
+    }
     const D = base.defaults || {};
     const INFO = base.info || {};
     const L = base.lists;
@@ -4566,7 +4593,9 @@ td.muted { color: var(--muted); font-size: 12px; }
   const content = () => document.getElementById('content');
   const seen = new WeakSet();
   let pendingUntil = performance.now() + 2500;
-  const arm = () => { pendingUntil = performance.now() + ms(1800); };
+  // quick = troca de aba: o conteúdo só aparece com um fade curto (sem cascata), para não parecer lento.
+  let quick = false;
+  const arm = (q) => { quick = !!q; pendingUntil = performance.now() + ms(1800); };
 
   function once(el, cls, extra) {
     el.classList.add(cls);
@@ -4585,6 +4614,7 @@ td.muted { color: var(--muted); font-size: 12px; }
   function enterBlock(el) {
     if (seen.has(el) || el.nodeType !== 1) return;
     seen.add(el);
+    if (quick) { once(el, 'mo-quick'); return; }
     const list = [];
     if (el.matches(STAGGER)) list.push(el);
     el.querySelectorAll(STAGGER).forEach((n) => {
@@ -4600,7 +4630,7 @@ td.muted { color: var(--muted); font-size: 12px; }
 
   function enterRows() {
     const c = content();
-    if (!c) return;
+    if (!c || quick) return;
     c.querySelectorAll('table.data tbody').forEach((tb) => {
       let i = 0;
       Array.from(tb.rows).slice(0, 18).forEach((tr) => {
@@ -4840,7 +4870,7 @@ td.muted { color: var(--muted); font-size: 12px; }
     arm,
     beforeNavigate(fromView, toView) {
       const changed = fromView !== toView;
-      if (enabled && changed) arm();
+      if (enabled && changed) arm(true);
       return { top: enabled ? activeTop() : null, changed };
     },
     afterNavigate(token) {
