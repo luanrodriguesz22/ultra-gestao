@@ -781,6 +781,30 @@ html[data-modo="escuro"] .brand.has-logo .brand-img-escuro, html[data-modo="escu
 .brand-prev-txt span { font-size: 12px; opacity: .65; }
 @media (max-width: 1100px) { .brand-slots { grid-template-columns: 1fr; } }
 
+/* ---- Informações da obra (contrato e prazo) ---- */
+.info-card { max-width: 980px; }
+.info-prazo { margin-top: 18px; padding: 14px 16px; border: 1px solid var(--border); border-radius: 12px; background: var(--surface-2); }
+.info-prazo-top, .info-prazo-foot { display: flex; justify-content: space-between; gap: 12px; font-size: 13px; color: var(--muted); }
+.info-prazo-top b { color: var(--text); font-size: 15px; }
+.info-prazo-foot { margin-top: 6px; font-size: 12px; }
+.info-bar { height: 8px; margin-top: 10px; border-radius: 99px; background: var(--border); overflow: hidden; }
+.info-bar i { display: block; height: 100%; border-radius: inherit; background: var(--primary, #0b7aa6); transition: width .4s ease; }
+
+/* ---- ASA: campos que vêm de Informações ---- */
+input[readonly].asa-auto { color: var(--text); }
+.asa-auto-help { margin-top: 8px; font-size: 12.5px; color: var(--muted); }
+.asa-auto-help a { color: var(--primary); font-weight: 600; text-decoration: none; }
+.asa-auto-help a:hover { text-decoration: underline; }
+
+/* ---- Configurações › Informações: abas (Dados da obra · Logo do app · Documento da CT) ---- */
+.info-tabs { display: inline-flex; gap: 4px; padding: 4px; margin-bottom: 20px; border: 1px solid var(--border); border-radius: 12px; background: var(--surface-2); }
+.info-tab { display: inline-flex; align-items: center; gap: 8px; padding: 8px 16px; border: 0; border-radius: 9px; background: transparent; color: var(--muted); font: inherit; font-size: 13.5px; font-weight: 600; cursor: pointer; transition: background .15s, color .15s, box-shadow .15s; }
+.info-tab svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.info-tab:hover { color: var(--text); }
+.info-tab.active { background: var(--surface, #fff); color: var(--primary); box-shadow: 0 1px 3px rgba(15, 23, 42, .12); }
+.info-tab:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+@media (max-width: 640px) { .info-tabs { display: flex; overflow-x: auto; } .info-tab span { white-space: nowrap; } }
+
 /* Ultra Gestão — tema visual (estilo HeroUI v3) + Aparência configurável.
    Carregado POR ÚLTIMO (desktop: depois de styles.css e motion.css; web: depois de web.css).
    <html data-modo="claro|escuro" data-fundo="normal|ceu|menta|agua|aco|limao|areia|pessego|rosa|pedra">
@@ -1481,6 +1505,7 @@ td.muted { color: var(--muted); font-size: 12px; }
     ct: '<svg viewBox="0 0 24 24"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/><path d="M12 7v3M12 13h.01"/></svg>',
     asa: '<svg viewBox="0 0 24 24"><path d="M9 3h6l1 2h3a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1h3z"/><path d="M9 3v3h6V3M8 12l3 3 5-6"/></svg>',
     upload: '<svg viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="M17 8l-5-5-5 5M12 3v12"/></svg>',
+    info: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5h.01"/></svg>',
   };
   const ROLES = ['Administrador', 'Solicitante', 'Respondente', 'Visualizador'];
   const ROLE_COLORS = { Administrador: '#0b7aa6', Solicitante: '#2563eb', Respondente: '#0d9488', Visualizador: '#64748b' };
@@ -1583,8 +1608,7 @@ td.muted { color: var(--muted); font-size: 12px; }
       if (adm) {
         tree.push({ id: 'g-proj', label: 'Projetos', icon: I.building, items: [{ id: 'obras', label: 'Controle', icon: ICONS.table }] });
         tree.push({ id: 'g-cfg', label: 'Configurações', icon: ICONS.settings, items: [
-          { id: 'marca', label: 'Logo do app', icon: I.image },
-          { id: 'docconfig', label: 'Documento da CT', icon: I.key },
+          { id: 'info', label: 'Informações', icon: I.info },
           { id: 'users', label: 'Usuários', icon: I.users },
           { id: 'audit', label: 'Auditoria', icon: I.log },
         ] });
@@ -1595,14 +1619,14 @@ td.muted { color: var(--muted); font-size: 12px; }
     navOwner(v) {
       if (/^asa:|^asa-edit:/.test(v)) return 'asa';
       if (/^ct:/.test(v)) return 'table:controle';
+      if (v === 'marca' || v === 'docconfig') return 'info';
       return null;
     },
     navItems() {
       const items = [{ id: 'leadtime', label: 'Etapas e prazos', icon: W_ICONS.log }, { id: 'account', label: 'Minha conta', icon: W_ICONS.user }];
       if (this.can('admin')) {
         items.push({ id: 'obras', label: 'Obras', icon: W_ICONS.building });
-        items.push({ id: 'docconfig', label: 'Documento da CT', icon: W_ICONS.key });
-        items.push({ id: 'marca', label: 'Logo do app', icon: W_ICONS.image });
+        items.push({ id: 'info', label: 'Informações', icon: W_ICONS.info });
         items.push({ id: 'users', label: 'Usuários', icon: W_ICONS.users });
         items.push({ id: 'audit', label: 'Auditoria', icon: W_ICONS.log });
       }
@@ -1610,6 +1634,7 @@ td.muted { color: var(--muted); font-size: 12px; }
     },
     views: {
       account: (c) => renderAccount(c),
+      info: (c) => renderInfoHub(c),
       users: (c) => (window.ultraHost.can('admin') ? renderUsers(c) : denied(c)),
       audit: (c) => (window.ultraHost.can('admin') ? renderAudit(c) : denied(c)),
       obras: (c) => (window.ultraHost.can('admin') ? renderObras(c) : denied(c)),
@@ -2305,6 +2330,100 @@ td.muted { color: var(--muted); font-size: 12px; }
     $('#aq').addEventListener('input', draw);
     $('#aa').addEventListener('change', draw);
     draw();
+  }
+
+  /* ------------------------------------------------------------ Informações da obra */
+  // Contratante, contratada, valor do contrato e prazo da obra. Preenchem o formulário das ASAs.
+  const brlFmt = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' });
+  const decFmt = new Intl.NumberFormat('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  const parseBr = (v) => {
+    let s = String(v || '').replace(/[^\d,.-]/g, '');
+    if (s.includes(',')) s = s.replace(/\./g, '').replace(',', '.');
+    const n = Number(s);
+    return isFinite(n) ? n : NaN;
+  };
+  const brDate = (iso) => { const m = String(iso || '').match(/^(\d{4})-(\d{2})-(\d{2})/); return m ? `${m[3]}/${m[2]}/${m[1]}` : '—'; };
+  const dayNum = (iso) => { const m = String(iso || '').match(/^(\d{4})-(\d{2})-(\d{2})/); return m ? Date.UTC(+m[1], +m[2] - 1, +m[3]) / 864e5 : null; };
+
+  function infoPrazo(inf) {
+    const a = dayNum(inf.inicio), b = dayNum(inf.termino);
+    if (a === null || b === null || b < a) return '';
+    const now = new Date();
+    const hoje = Date.UTC(now.getFullYear(), now.getMonth(), now.getDate()) / 864e5;
+    const total = b - a + 1;
+    const pct = Math.max(0, Math.min(100, Math.round(((hoje - a + 1) / total) * 100)));
+    const txt = hoje < a ? `Começa em ${a - hoje} dia(s)` : hoje > b ? `Prazo encerrado há ${hoje - b} dia(s)` : `${b - hoje} dia(s) até o término`;
+    return `<div class="info-prazo"><div class="info-prazo-top"><span><b>${total}</b> dias de obra</span><span>${txt}</span></div>
+      <div class="info-bar"><i style="width:${pct}%"></i></div><div class="info-prazo-foot"><span>${brDate(inf.inicio)}</span><span>${pct}% do prazo decorrido</span><span>${brDate(inf.termino)}</span></div></div>`;
+  }
+
+  /** Configurações › Informações: dados da obra, logo do app e documento da CT numa só tela, em abas. */
+  let infoTab = 'obra';
+  function renderInfoHub(c) {
+    const adm = window.ultraHost.can('admin');
+    const H = window.ultraHost;
+    const tabs = [['obra', 'Dados da obra', W_ICONS.building]];
+    if (adm) tabs.push(['marca', 'Logo do app', W_ICONS.image]);
+    if (adm && H.views.docconfig) tabs.push(['doc', 'Documento da CT', W_ICONS.key]);
+    if (!tabs.some((t) => t[0] === infoTab)) infoTab = 'obra';
+    const sub = { obra: 'Contrato e prazo · preenchem o formulário das ASAs', marca: 'Barra lateral e tela de login · vale para todas as obras', doc: 'Logos e rodapé do documento da CT desta obra' };
+    c.innerHTML = `${tabs.length > 1 ? `<div class="info-tabs" role="tablist">${tabs.map(([k, l, ic]) => `<button type="button" role="tab" class="info-tab${k === infoTab ? ' active' : ''}" aria-selected="${k === infoTab}" data-tab="${k}">${ic}<span>${l}</span></button>`).join('')}</div>` : ''}<div id="infoPane"></div>`;
+    const pane = c.querySelector('#infoPane');
+    const show = (k) => {
+      infoTab = k;
+      c.querySelectorAll('.info-tab').forEach((b) => { const on = b.dataset.tab === k; b.classList.toggle('active', on); b.setAttribute('aria-selected', on); });
+      if (k === 'marca') renderBrand(pane);
+      else if (k === 'doc') H.views.docconfig(pane);
+      else renderInfo(pane);
+      setTitle('Informações', sub[k]);
+    };
+    c.querySelectorAll('.info-tab').forEach((b) => b.addEventListener('click', () => show(b.dataset.tab)));
+    show(infoTab);
+  }
+
+  async function renderInfo(c) {
+    c.innerHTML = '<div class="card"><div class="empty">Carregando informações…</div></div>';
+    let inf;
+    try { inf = (await rpc('info.get')).info || {}; } catch (err) { c.innerHTML = `<div class="banner error">${esc(err.message)}</div>`; return; }
+    const adm = window.ultraHost.can('admin');
+    const ro = adm ? '' : 'readonly';
+    c.innerHTML = `
+      <div class="card info-card">
+        <div class="card-head"><h3>Dados do contrato</h3>
+          <span class="hint">${adm ? 'Preenchem automaticamente o formulário das ASAs desta obra' : 'Somente o Administrador altera estes dados'}</span></div>
+        <form id="infoForm" class="card-body" autocomplete="off">
+          <div class="form-grid g3">
+            <div class="field"><label for="inCte">Contratante</label><input id="inCte" maxlength="200" ${ro} value="${esc(inf.contratante || '')}" placeholder="Ex.: Amarante Hotéis" /></div>
+            <div class="field"><label for="inCda">Contratada</label><input id="inCda" maxlength="200" ${ro} value="${esc(inf.contratada || '')}" placeholder="Construtora responsável pela obra" /></div>
+            <div class="field"><label for="inVal">Valor do contrato (R$)</label><input id="inVal" inputmode="decimal" ${ro} value="${inf.valorContrato ? decFmt.format(inf.valorContrato) : ''}" placeholder="0,00" /></div>
+            <div class="field"><label for="inIni">Data de início da obra</label><input id="inIni" type="date" ${ro} value="${esc(inf.inicio || '')}" /></div>
+            <div class="field"><label for="inFim">Data de término da obra</label><input id="inFim" type="date" ${ro} value="${esc(inf.termino || '')}" /></div>
+          </div>
+          <div id="inPrazo">${infoPrazo(inf)}</div>
+        </form>
+        ${adm ? `<div class="form-actions"><button class="btn btn-primary" id="inSave">${ICONS.save} Salvar informações</button></div>` : ''}
+      </div>`;
+    if (!adm) return;
+    const cur = () => ({
+      contratante: $('#inCte').value.trim(), contratada: $('#inCda').value.trim(),
+      valorContrato: $('#inVal').value.trim() ? parseBr($('#inVal').value) : 0,
+      inicio: $('#inIni').value, termino: $('#inFim').value,
+    });
+    ['#inIni', '#inFim'].forEach((s) => $(s).addEventListener('change', () => { $('#inPrazo').innerHTML = infoPrazo(cur()); }));
+    $('#inVal').addEventListener('blur', () => { const n = parseBr($('#inVal').value); if ($('#inVal').value.trim() && isFinite(n)) $('#inVal').value = decFmt.format(n); });
+    const save = async () => {
+      const x = cur();
+      if (!isFinite(x.valorContrato) || x.valorContrato < 0) return toast('Valor do contrato inválido.', 'error');
+      if (x.inicio && x.termino && x.termino < x.inicio) return toast('A data de término é anterior à data de início.', 'error');
+      const b = $('#inSave'); b.disabled = true;
+      try {
+        await withLoading('Salvando informações…', () => rpc('info.save', { info: x }));
+        toast('Informações da obra salvas.' + (x.valorContrato ? ' Valor do contrato: ' + brlFmt.format(x.valorContrato) + '.' : ''));
+      } catch (err) { toast(err.message, 'error', 7000); }
+      b.disabled = false;
+    };
+    $('#infoForm').addEventListener('submit', (e) => { e.preventDefault(); save(); });
+    $('#inSave').addEventListener('click', save);
   }
 
   /* ------------------------------------------------------------ Obras (Administrador) */
@@ -3278,7 +3397,6 @@ td.muted { color: var(--muted); font-size: 12px; }
     return isFinite(n) ? n : 0;
   }
   const numIn = (v) => (v === '' || v === null || v === undefined ? '' : n2.format(Number(v) || 0));
-  const todayIso = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
   function dataExtenso(iso, cidade) {
     const m = String(iso || '').match(/^(\d{4})-(\d{2})-(\d{2})/);
     if (!m) return '';
@@ -3954,8 +4072,8 @@ td.muted { color: var(--muted); font-size: 12px; }
     const lists = data.lists;
     return `<article class="ctd">${head}
       <section class="ctd-meta">
-        ${meta('Unidade', a.unidade)}${meta('Número ASA', num)}${meta('Data', fmtDT(a.data))}${meta('Prazo de execução', a.prazo)}
-        ${meta('Empresa contratada', a.empresa)}${meta('Responsável técnico', a.responsavelTecnico)}${meta('Valor do contrato', a.valorContrato ? money(a.valorContrato) : '')}${meta('Valor apresentado (contratada)', money(a.valorApresentado))}
+        ${meta('Contratante', a.unidade)}${meta('Número ASA', num)}${meta('Data', fmtDT(a.data))}${meta('Prazo de execução', a.prazo)}
+        ${meta('Contratada', a.empresa)}${meta('Responsável técnico', a.responsavelTecnico)}${meta('Valor do contrato', a.valorContrato ? money(a.valorContrato) : '')}${meta('Valor apresentado (contratada)', money(a.valorApresentado))}
         ${meta('Setor', a.setor)}${meta('Atribuição', a.atribuicao)}${meta('Disciplina', a.disciplina)}${meta('Prioridade PEC', a.prioridade ? a.prioridade + ' — ' + ((lists.prioridades.find((p) => p[0] === a.prioridade) || [])[1] || '') : '')}
         ${a.grauRestricao ? meta('Grau de restrição', a.grauRestricao, true) : ''}
       </section>
@@ -4053,11 +4171,12 @@ td.muted { color: var(--muted); font-size: 12px; }
     let base;
     try { base = await W().rpc('asa.defaults'); } catch (err) { c.innerHTML = `<div class="banner error">${esc(err.message)}</div>`; return; }
     const D = base.defaults || {};
+    const INFO = base.info || {};
     const L = base.lists;
+    const adm = window.ultraHost.can('admin');
     const r = data ? data.controle : {};
     const a = data && data.asa ? data.asa : {
-      data: todayIso(), unidade: D.unidade || '', empresa: D.empresa || '', empresaRazao: D.empresaRazao || '', responsavelTecnico: D.responsavelTecnico || '',
-      valorContrato: D.valorContrato || '', cidade: D.cidade || '', titulo: r.titulo || '', setor: r.setor || '', atribuicao: r.atribuicao || '',
+      responsavelTecnico: D.responsavelTecnico || '', titulo: r.titulo || '', setor: r.setor || '', atribuicao: r.atribuicao || '',
       disciplina: r.disciplina || '', prioridade: r.prioridade || '', criticidade: '', impactoCronograma: 'Não', classificacao: '',
       valorManual: r.valorPleito || '',
       pse: { local: D.local || '', obra: D.obraPse || '', admPct: D.admPct === undefined ? '' : D.admPct, bdiPct: D.bdiPct === undefined ? '' : D.bdiPct, itens: [] },
@@ -4074,15 +4193,14 @@ td.muted { color: var(--muted); font-size: 12px; }
           <div class="ct-sec">Identificação</div>
           <div class="form-grid g3">
             <div class="field"><label>Número ASA</label><input readonly value="${esc(numero)}" /></div>
-            <div class="field"><label for="aData">Data</label><input id="aData" type="date" value="${esc(a.data || todayIso())}" /></div>
-            <div class="field"><label for="aCid">Cidade (assinatura)</label><input id="aCid" value="${esc(a.cidade || '')}" placeholder="Ex.: Recife" /></div>
-            <div class="field"><label for="aUni">Unidade (contratante)</label><input id="aUni" value="${esc(a.unidade || '')}" /></div>
-            <div class="field"><label for="aEmp">Empresa contratada <span class="req">*</span></label><input id="aEmp" value="${esc(a.empresa || '')}" /></div>
-            <div class="field"><label for="aRaz">Razão social da contratada</label><input id="aRaz" value="${esc(a.empresaRazao || '')}" /></div>
+            <div class="field"><label>Contratante</label><input readonly class="asa-auto" value="${esc(INFO.contratante || '')}" placeholder="Preencha em Informações" /></div>
+            <div class="field"><label>Contratada</label><input readonly class="asa-auto" value="${esc(INFO.contratada || '')}" placeholder="Preencha em Informações" /></div>
+            <div class="field"><label>Valor do contrato</label><input readonly class="asa-auto" value="${INFO.valorContrato ? esc(money(INFO.valorContrato)) : ''}" placeholder="Preencha em Informações" /></div>
             <div class="field"><label for="aRt">Responsável técnico</label><input id="aRt" value="${esc(a.responsavelTecnico || '')}" /></div>
-            <div class="field"><label for="aVc">Valor do contrato (R$)</label><input id="aVc" inputmode="decimal" value="${numIn(a.valorContrato)}" /></div>
             <div class="field"><label for="aPrazo">Prazo de execução</label><input id="aPrazo" value="${esc(a.prazo || '')}" placeholder="Ex.: 45 dias" /></div>
           </div>
+          <div class="help asa-auto-help">${isNew ? 'A data da ASA é a do cadastro. ' : ''}Contratante, contratada e valor do contrato vêm de <a href="#" id="aInfoLink">Informações</a>${adm ? '' : ' (alterados pelo Administrador)'}.</div>
+          ${INFO.contratada ? '' : `<div class="banner warn" style="margin-top:10px">A contratada ainda não foi cadastrada em <strong>Informações</strong>. ${adm ? 'Preencha lá antes de salvar a ASA.' : 'Peça ao Administrador para preencher antes de salvar a ASA.'}</div>`}
           <div class="ct-sec">Adicional</div>
           <div class="form-grid g3">
             <div class="field full"><label for="aTit">Título do adicional <span class="req">*</span></label><input id="aTit" value="${esc(a.titulo || '')}" placeholder="Ex.: Serviços adicionais de terraplenagem — áreas externas" /></div>
@@ -4145,10 +4263,10 @@ td.muted { color: var(--muted); font-size: 12px; }
     sync(); recalc();
     $('#aCancel').addEventListener('click', () => { up.destroy(); navigate(isNew ? 'asa' : 'asa:' + r.id); });
     $('#asaForm').addEventListener('submit', (e) => e.preventDefault());
+    $('#aInfoLink').addEventListener('click', (e) => { e.preventDefault(); up.destroy(); navigate('info'); });
     $('#aSave').addEventListener('click', async () => {
       const payload = {
-        data: val('#aData'), cidade: val('#aCid'), unidade: val('#aUni'), empresa: val('#aEmp'), empresaRazao: val('#aRaz'),
-        responsavelTecnico: val('#aRt'), valorContrato: parseNum(val('#aVc')), prazo: val('#aPrazo'),
+        responsavelTecnico: val('#aRt'), prazo: val('#aPrazo'),
         titulo: val('#aTit'), setor: val('#aSet'), atribuicao: val('#aAtr'), disciplina: val('#aDis'), prioridade: val('#aPri'),
         criticidade: radio('aCrit'), justificativaUrgente: val('#aUrg'), impactoCronograma: radio('aImp'), impactoTexto: val('#aImpT'),
         observacoes: val('#aObs'), classificacao: radio('aCla'), classificacaoOutros: val('#aOut'),
@@ -4158,7 +4276,7 @@ td.muted { color: var(--muted); font-size: 12px; }
       const errs = [];
       if (payload.titulo.trim().length < 3) errs.push('o título do adicional');
       if (!payload.setor.trim()) errs.push('o setor');
-      if (!payload.empresa.trim()) errs.push('a empresa contratada');
+      if (!INFO.contratada) return toast('Cadastre a contratada em "Informações" (menu lateral) antes de salvar a ASA.', 'error', 8000);
       if (!payload.criticidade) errs.push('a criticidade');
       if (payload.criticidade === 'URGENTE' && payload.justificativaUrgente.trim().length < 5) errs.push('a justificativa do URGENTE');
       if (payload.impactoCronograma === 'Sim' && payload.impactoTexto.trim().length < 5) errs.push('a explicação do impacto no cronograma');
