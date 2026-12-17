@@ -834,6 +834,19 @@ table.data th .sort-btn.asc .up, table.data th .sort-btn.desc .dn { opacity: 1; 
 table.data th .sort-btn.asc, table.data th .sort-btn.desc { background: rgba(87, 174, 216, .12); border-color: #57aed8; }
 html[data-modo="escuro"] table.data th .sort-btn { color: #57aed8; }
 
+/* Minha conta: cargo editável pelo próprio usuário */
+.acc-cargo { display: flex; gap: 8px; align-items: center; max-width: 460px; }
+.acc-cargo input { flex: 1; min-width: 0; }
+.acc-cargo .btn { flex-shrink: 0; }
+
+/* Botão de recolher/expandir o menu: redondo, no topo, metade sobre o menu e metade sobre o conteúdo */
+.sidebar { position: relative; }
+.sidebar > .collapse-btn.edge { position: absolute; top: 23px; right: -13px; z-index: 45; width: 26px; height: 26px; padding: 0; border-radius: 50%; border: 0; background: #57aed8; color: #0d1a2c; display: grid; place-items: center; cursor: pointer; box-shadow: 0 2px 8px rgba(13, 26, 44, .28); transition: background .15s, transform .12s, box-shadow .15s; }
+.sidebar > .collapse-btn.edge:hover { background: #7cc2e4; box-shadow: 0 3px 12px rgba(13, 26, 44, .35); }
+.sidebar > .collapse-btn.edge:active { transform: scale(.92); }
+.sidebar > .collapse-btn.edge:focus-visible { outline: 2px solid #57aed8; outline-offset: 2px; }
+.sidebar > .collapse-btn.edge svg { width: 15px; height: 15px; fill: none; stroke: #0d1a2c; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
+
 /* Ultra Gestão — tema visual (estilo HeroUI v3) + Aparência configurável.
    Carregado POR ÚLTIMO (desktop: depois de styles.css e motion.css; web: depois de web.css).
    <html data-modo="claro|escuro" data-fundo="normal|ceu|menta|agua|aco|limao|areia|pessego|rosa|pedra">
@@ -1450,12 +1463,12 @@ td.muted { color: var(--muted); font-size: 12px; }
           <span>Gestão de CTs</span>
         </div>
       </div>
+      <button class="collapse-btn edge" id="collapseBtn" type="button" title="Recolher / expandir menu" aria-label="Recolher ou expandir o menu lateral">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 17l-5-5 5-5"/></svg>
+      </button>
       <nav class="nav" id="nav"></nav>
       <div class="sidebar-footer">
         <div class="conn" id="conn"><span class="dot"></span><span class="conn-text">Verificando…</span></div>
-        <button class="collapse-btn" id="collapseBtn" title="Recolher menu">
-          <svg viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></svg>
-        </button>
       </div>
     </aside>
 
@@ -2176,6 +2189,10 @@ td.muted { color: var(--muted); font-size: 12px; }
           <div class="card-body"><dl class="kv">
             <dt>Nome</dt><dd>${esc(user.name)}</dd>
             <dt>E-mail</dt><dd>${esc(user.email)}</dd>
+            <dt>Cargo</dt><dd><form id="accCargo" class="acc-cargo" autocomplete="off">
+              <input id="aCargo" maxlength="80" value="${esc(user.cargo || '')}" placeholder="Ex.: Engenheiro de Planejamento" aria-label="Cargo" />
+              <button class="btn btn-primary" type="submit" id="aCargoBtn" disabled>Salvar</button>
+            </form></dd>
             <dt>Perfil</dt><dd>${esc(user.role)} <span style="font-weight:400;color:var(--muted)">— ${esc(ROLE_DESC[user.role] || '')}</span></dd>
             <dt>Último acesso</dt><dd>${esc(fmtDateTime(user.lastLogin))}</dd>
           </dl></div>
@@ -2194,6 +2211,20 @@ td.muted { color: var(--muted); font-size: 12px; }
         ${window.ultraMotion ? window.ultraMotion.settingsCard() : ''}
       </div>`;
     if (window.ultraMotion) window.ultraMotion.bindSettings(c);
+    const cargoIn = c.querySelector('#aCargo');
+    const cargoBtn = c.querySelector('#aCargoBtn');
+    cargoIn.addEventListener('input', () => { cargoBtn.disabled = cargoIn.value.replace(/\s+/g, ' ').trim() === (user.cargo || ''); });
+    c.querySelector('#accCargo').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      if (cargoBtn.disabled) return;
+      try {
+        const r = await withLoading('Salvando cargo…', () => rpc('changeCargo', { cargo: cargoIn.value }));
+        user = r.user;
+        renderUserBox();
+        toast('Cargo atualizado.');
+        renderAccount(c);
+      } catch (err) { toast(err.message, 'error'); }
+    });
     c.querySelector('#accForm').addEventListener('submit', async (e) => {
       e.preventDefault();
       if ($('#aNew').value !== $('#aNew2').value) return toast('As senhas não conferem.', 'error');
