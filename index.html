@@ -495,11 +495,20 @@ html.motion .ctd-fig:hover .ctd-fig-img img { transform: scale(1.03); }
 .gate-msg.info { background: var(--primary-50); color: #3730a3; border: 1px solid #c7d2fe; }
 
 .userbox { display: flex; align-items: center; gap: 10px; padding-left: 12px; margin-left: 4px; border-left: 1px solid var(--border); }
-.userbox .avatar { width: 34px; height: 34px; border-radius: 50%; color: #fff; display: grid; place-items: center; font-weight: 700; font-size: 13px; cursor: pointer; }
+.userbox-btn { display: flex; align-items: center; gap: 10px; padding: 4px 10px 4px 4px; margin: -4px 0; border: 0; border-radius: 999px; background: none; font: inherit; color: inherit; text-align: left; cursor: pointer; transition: background .15s; }
+.userbox-btn:hover { background: var(--tint, rgba(0,0,0,.05)); }
+.userbox-btn:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+.userbox .avatar { width: 34px; height: 34px; border-radius: 50%; color: #fff; display: grid; place-items: center; font-weight: 700; font-size: 13px; flex-shrink: 0; }
 .userbox-text { display: flex; flex-direction: column; line-height: 1.2; }
 .userbox-text strong { font-size: 13px; }
 .userbox-text span { font-size: 11.5px; color: var(--muted); }
-@media (max-width: 900px) { .userbox-text { display: none; } #refreshBtn { padding: 0 10px; } }
+@media (max-width: 900px) { .userbox-text { display: none; } .userbox-btn { padding-right: 4px; } #refreshBtn { padding: 0 10px; } }
+/* carregando dentro da tela: mesmo indicador do login (o .spinner vem de theme.css) */
+.empty.ld-inline { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; min-height: 220px; font-weight: 500; letter-spacing: .02em; color: #1f4870; }
+html[data-modo="escuro"] .empty.ld-inline { color: #8cc8e6; }
+.ld-inline .spinner { animation: sp-rot 1.6s linear infinite !important; }
+.ld-inline .spinner .sp-arco { animation: sp-arco 1.4s ease-in-out infinite !important; }
+.ld-inline .spinner .sp-arco2 { animation: sp-arco 1.9s ease-in-out infinite reverse, sp-rot 2.4s linear infinite reverse !important; }
 
 /* ---- Ultra Gestão: módulo de CTs ---- */
 .btn-success { background: #059669; color: #fff; box-shadow: 0 4px 12px rgba(5, 150, 105, .25); }
@@ -804,6 +813,26 @@ input[readonly].asa-auto { color: var(--text); }
 .info-tab.active { background: var(--surface, #fff); color: var(--primary); box-shadow: 0 1px 3px rgba(15, 23, 42, .12); }
 .info-tab:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
 @media (max-width: 640px) { .info-tabs { display: flex; overflow-x: auto; } .info-tab span { white-space: nowrap; } }
+/* coluna Ações das tabelas: título centralizado em maiúsculas; ícones no azul ULTRA, lixeira em vermelho */
+table.data th.actions { text-align: center; text-transform: uppercase; }
+table.data td.actions { text-align: center; white-space: nowrap; }
+table.data td.actions .icon-btn { color: #2b8bbf; }
+table.data td.actions .icon-btn:hover { color: #1f6f9c; background: rgba(87, 174, 216, .14); }
+table.data td.actions .icon-btn.danger { color: var(--danger, #dc2626); }
+table.data td.actions .icon-btn.danger:hover { color: var(--danger, #dc2626); background: color-mix(in srgb, var(--danger, #dc2626) 12%, transparent); }
+html[data-modo="escuro"] table.data td.actions .icon-btn:not(.danger) { color: #57aed8; }
+html[data-modo="escuro"] table.data td.actions .icon-btn:not(.danger):hover { color: #8cc8e6; }
+
+/* Botão de ordenação crescente/decrescente na 1ª coluna (N° CT / N° ASA) */
+table.data th .th-sort-wrap { display: inline-flex; align-items: center; gap: 6px; }
+table.data th .sort-btn { display: inline-grid; place-items: center; width: 22px; height: 22px; padding: 0; border: 1px solid var(--border, rgba(0,0,0,.12)); border-radius: 6px; background: transparent; color: #2b8bbf; cursor: pointer; transition: background .15s, border-color .15s, transform .1s; }
+table.data th .sort-btn:hover { background: rgba(87, 174, 216, .14); border-color: #57aed8; }
+table.data th .sort-btn:active { transform: scale(.92); }
+table.data th .sort-btn:focus-visible { outline: 2px solid #57aed8; outline-offset: 1px; }
+table.data th .sort-btn svg path { fill: currentColor; opacity: .38; transition: opacity .15s; }
+table.data th .sort-btn.asc .up, table.data th .sort-btn.desc .dn { opacity: 1; }
+table.data th .sort-btn.asc, table.data th .sort-btn.desc { background: rgba(87, 174, 216, .12); border-color: #57aed8; }
+html[data-modo="escuro"] table.data th .sort-btn { color: #57aed8; }
 
 /* Ultra Gestão — tema visual (estilo HeroUI v3) + Aparência configurável.
    Carregado POR ÚLTIMO (desktop: depois de styles.css e motion.css; web: depois de web.css).
@@ -1911,6 +1940,24 @@ td.muted { color: var(--muted); font-size: 12px; }
     });
   }
 
+  /* ------------------------------------------------------------ carregando: mesma animação do login
+   * Toda tela que mostra o aviso "Carregando…" (div.empty) ganha o indicador animado do login,
+   * sem precisar mexer em cada tela: um observador troca o texto pelo indicador. */
+  const LD_SVG = '<div class="spinner"><svg viewBox="0 0 50 50" aria-hidden="true"><circle class="sp-trilho" cx="25" cy="25" r="20"/><circle class="sp-arco" cx="25" cy="25" r="20"/><circle class="sp-arco2" cx="25" cy="25" r="12"/></svg></div>';
+  function upgradeLoaders(root) {
+    const list = root.querySelectorAll ? root.querySelectorAll('.empty:not(.ld-inline)') : [];
+    list.forEach((el) => {
+      const t = el.textContent.trim();
+      if (!/^Carregando/i.test(t) || el.children.length) return;
+      el.classList.add('ld-inline');
+      el.setAttribute('role', 'status');
+      el.innerHTML = LD_SVG + '<span>' + esc(t) + '</span>';
+    });
+  }
+  new MutationObserver((muts) => {
+    for (const m of muts) for (const n of m.addedNodes) if (n.nodeType === 1) { if (n.matches && n.matches('.empty')) upgradeLoaders(n.parentNode || n); else upgradeLoaders(n); }
+  }).observe(document.documentElement, { childList: true, subtree: true });
+
   /* ------------------------------------------------------------ topo: usuário logado */
   function renderUserBox() {
     const box = document.getElementById('userBox');
@@ -1918,11 +1965,13 @@ td.muted { color: var(--muted); font-size: 12px; }
     const initials = user.name.split(/\s+/).filter(Boolean).slice(0, 2).map((p) => p[0].toUpperCase()).join('');
     box.className = 'userbox';
     box.innerHTML = `
-      <div class="avatar" style="background:${ROLE_COLORS[user.role] || '#006dd3'}">${esc(initials)}</div>
-      <div class="userbox-text"><strong>${esc(user.name)}</strong><span>${esc(user.role)}</span></div>
+      <button type="button" class="userbox-btn" id="ubAccount" title="Minha conta" aria-label="Minha conta">
+        <span class="avatar" style="background:${ROLE_COLORS[user.role] || '#006dd3'}">${esc(initials)}</span>
+        <span class="userbox-text"><strong>${esc(user.name)}</strong><span>${esc(user.cargo || user.role)}</span></span>
+      </button>
       <button class="icon-btn" id="ubOut" title="Sair">${W_ICONS.logout}</button>`;
     box.querySelector('#ubOut').addEventListener('click', logout);
-    box.querySelector('.avatar').addEventListener('click', () => navigate('account'));
+    box.querySelector('#ubAccount').addEventListener('click', () => navigate('account'));
   }
 
   function roleBadge(role) {
@@ -2620,6 +2669,7 @@ td.muted { color: var(--muted); font-size: 12px; }
       fstate.filter = u.role === 'Respondente' ? 'resposta' : u.role === 'Solicitante' ? 'minhas' : 'todas';
     }
     let index = {};
+    if (!indexCache) c.innerHTML = '<div class="card"><div class="empty">Carregando consultas…</div></div>';
     try { index = await getIndex(); } catch (err) { toast(err.message, 'error'); }
     if (state.view !== 'form') return;
     const filters = [
@@ -2965,6 +3015,7 @@ td.muted { color: var(--muted); font-size: 12px; }
   async function renderCtForm(pane, data, afterSave) {
     const isNew = !data;
     let cfg = {};
+    if (!cfgCache && pane) pane.innerHTML = '<div class="card"><div class="empty">Carregando formulário…</div></div>';
     try { cfg = await getConfig(); } catch (err) { toast(err.message, 'error'); }
     const obraNome = (W().obra() && W().obra().nome) || cfg.obra || '';
     const ct = isNew ? { tipos: [], contrato: obraNome } : data.ct;
@@ -3512,7 +3563,7 @@ td.muted { color: var(--muted); font-size: 12px; }
           </select>
           <select id="asaSet" style="width:auto;min-width:190px;max-width:280px" title="Filtrar por setor / edificação">${setorOptions(items, lstate.setor)}</select>
           <select id="asaS" style="width:auto">
-            ${[['dias', 'Mais tempo parada primeiro'], ['num', 'N° ASA (mais recente)'], ['valor', 'Maior valor']].map(([k, l]) => `<option value="${k}" ${lstate.sort === k ? 'selected' : ''}>${l}</option>`).join('')}
+            ${[['dias', 'Mais tempo parada primeiro'], ['num', 'N° ASA (decrescente)'], ['numAsc', 'N° ASA (crescente)'], ['valor', 'Maior valor']].map(([k, l]) => `<option value="${k}" ${lstate.sort === k ? 'selected' : ''}>${l}</option>`).join('')}
           </select>
           <span class="chip" id="asaCount"></span>
           <div class="spacer"></div>
@@ -3536,10 +3587,11 @@ td.muted { color: var(--muted); font-size: 12px; }
       const numOf = (r) => { const m = String(r.id).match(/(\d{1,4})\s*[-./]\s*(\d{2})/); return m ? +m[2] * 10000 + +m[1] : 0; };
       list.sort((a, b) => (lstate.sort === 'valor' ? (Number(b.valorPleito) || 0) - (Number(a.valorPleito) || 0)
         : lstate.sort === 'num' ? numOf(b) - numOf(a)
+        : lstate.sort === 'numAsc' ? numOf(a) - numOf(b)
           : ((b.idade === null ? -1 : b.idade) - (a.idade === null ? -1 : a.idade)) || numOf(b) - numOf(a)));
       $('#asaCount').textContent = `${list.length} ASA(s) · ${money(sum(list, 'valorPleito'))}`;
       $('#asaWrap').innerHTML = list.length ? `<table class="data"><thead><tr>
-          <th>N° ASA</th><th>Rev</th><th>Setor</th><th>Descritivo</th><th class="num">Valor do pleito</th><th>Status</th><th>Com</th><th>Parada há</th><th class="num">Devoluções</th><th>Prior.</th><th>Envio</th></tr></thead><tbody>
+          <th class="th-sortable"><span class="th-sort-wrap">N° ASA<button type="button" class="sort-btn${lstate.sort === 'numAsc' ? ' asc' : lstate.sort === 'num' ? ' desc' : ''}" id="asaSortNum" title="${lstate.sort === 'numAsc' ? 'Ordenar de forma decrescente' : 'Ordenar de forma crescente'}" aria-label="Ordenar por N° ASA"><svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path class="up" d="M8 1.5l4.2 5H3.8z"/><path class="dn" d="M8 14.5l-4.2-5h8.4z"/></svg></button></span></th><th>Rev</th><th>Setor</th><th>Descritivo</th><th class="num">Valor do pleito</th><th>Status</th><th>Com</th><th>Parada há</th><th class="num">Devoluções</th><th>Prior.</th><th>Envio</th></tr></thead><tbody>
         ${list.map((r) => `<tr data-id="${esc(r.id)}" style="cursor:pointer">
           <td class="key">${esc(r.id)}</td><td>${r.rev === '' || r.rev === null ? '—' : 'REV' + String(r.rev).padStart(2, '0')}</td>
           <td>${esc(r.setor)}</td><td title="${esc(r.titulo)}">${esc(r.titulo)}</td>
@@ -3549,6 +3601,12 @@ td.muted { color: var(--muted); font-size: 12px; }
           <td>${esc(r.prioridade || '—')}</td><td>${r.dataEnvio ? fmtDT(r.dataEnvio) : '—'}</td></tr>`).join('')}
         </tbody></table>` : emptyHtml(items.length ? 'Nenhuma ASA neste filtro.' : 'Nenhuma ASA cadastrada nesta obra.');
       $$('#asaWrap tr[data-id]').forEach((tr) => tr.addEventListener('click', () => goAsa(tr.dataset.id)));
+      if ($('#asaSortNum')) $('#asaSortNum').addEventListener('click', (e) => {
+        e.stopPropagation();
+        lstate.sort = lstate.sort === 'numAsc' ? 'num' : 'numAsc';
+        if ($('#asaS')) $('#asaS').value = lstate.sort;
+        draw();
+      });
     };
     let timer;
     $('#asaQ').addEventListener('input', (e) => { clearTimeout(timer); timer = setTimeout(() => { lstate.q = e.target.value; draw(); }, 150); });
@@ -3572,7 +3630,7 @@ td.muted { color: var(--muted); font-size: 12px; }
    *  DASHBOARD DAS ASAs (aberto pelo seletor do Dashboard)
    * ==================================================================== */
   async function renderAsaDashboard(c, switchHtml, bind) {
-    setTitle('Dashboard', 'Autorizações de Serviços Adicionais · resumo executivo');
+    setTitle('Dashboard');
     c.innerHTML = switchHtml + '<div class="card"><div class="empty">Carregando ASAs…</div></div>';
     bind(c);
     let data;
@@ -4422,20 +4480,20 @@ td.muted { color: var(--muted); font-size: 12px; }
 //   beforeNavigate / afterNavigate (troca de tela), beforeCloseModal (saída da janela)
 //   e arm (dados carregados: a próxima renderização entra animada).
 // Preferência do usuário (por computador/navegador) em localStorage "ultra.motion":
-//   "auto" (padrão: segue o Windows), "on" (sempre ligadas) ou "off" (desligadas).
+//   "on" (padrão: sempre ligadas, para todos) ou "off" (desligadas). O antigo "auto" vale como "on".
 (function () {
   const root = document.documentElement;
   const KEY = 'ultra.motion';
   const mq = window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)') : null;
   const reduce = () => !!(mq && mq.matches);
-  const readPref = () => { try { return localStorage.getItem(KEY) || 'auto'; } catch (e) { return 'auto'; } };
+  const readPref = () => { try { return localStorage.getItem(KEY) === 'off' ? 'off' : 'on'; } catch (e) { return 'on'; } };
 
   let pref = readPref();
   let speed = 1;
   let enabled = false;
   function apply() {
-    const force = !!window.__MO_FORCE || pref === 'on';
-    enabled = force || (pref !== 'off' && !reduce());
+    const force = !!window.__MO_FORCE || pref !== 'off';
+    enabled = force;
     root.classList.toggle('mo-force', force);
     root.classList.toggle('motion', enabled);
   }
@@ -4673,7 +4731,6 @@ td.muted { color: var(--muted); font-size: 12px; }
 
   // ---------------------------------------------------------- opção do usuário (Configurações / Minha conta)
   function settingsCard() {
-    const sys = reduce() ? 'desligadas' : 'ligadas';
     const sysModo = mqDark && mqDark.matches ? 'escuro' : 'claro';
     const opt = (cur, v, label) => '<option value="' + v + '"' + (cur === v ? ' selected' : '') + '>' + label + '</option>';
     const dark = isDark();
@@ -4689,7 +4746,7 @@ td.muted { color: var(--muted); font-size: 12px; }
       + '<select id="apModo">' + opt(modo, 'claro', 'Claro') + opt(modo, 'escuro', 'Escuro') + opt(modo, 'auto', 'Automático (segue o Windows: ' + sysModo + ')') + '</select>'
       + '<div class="help">O modo escuro é bom para ambientes com pouca luz.</div></div>'
       + '<div class="field"><label for="moPref">Animações da interface</label>'
-      + '<select id="moPref">' + opt(pref, 'auto', 'Automático (segue o Windows: ' + sys + ')') + opt(pref, 'on', 'Ligadas') + opt(pref, 'off', 'Desligadas') + '</select>'
+      + '<select id="moPref">' + opt(pref, 'on', 'Ligadas (padrão)') + opt(pref, 'off', 'Desligadas') + '</select>'
       + '<div class="help">Transições de tela, janelas e avisos. Não mudam nenhum dado.</div></div>'
       + '</div>'
       + '<div class="field"><label id="apFundoLbl">Cor de fundo</label>'
@@ -4702,7 +4759,7 @@ td.muted { color: var(--muted); font-size: 12px; }
     if (sel) {
       sel.addEventListener('change', () => {
         pref = sel.value;
-        try { if (pref === 'auto') localStorage.removeItem(KEY); else localStorage.setItem(KEY, pref); } catch (e) { /* armazenamento indisponível */ }
+        try { if (pref === 'on') localStorage.removeItem(KEY); else localStorage.setItem(KEY, pref); } catch (e) { /* armazenamento indisponível */ }
         apply();
         if (enabled) { arm(); replay(); }
       });
@@ -5589,7 +5646,7 @@ function renderCtDashboard(c, A, main) {
   const donutE = [['Respondida', resp.length], ['Em andamento', andam.length]].concat(canc ? [['Cancelada', canc]] : []).filter((e) => e[1]);
   const dCol = { Respondida: DX.navy, 'Em andamento': DX.sky, Cancelada: DX.amber };
 
-  setTitle('Dashboard', `Gestão de Consultas Técnicas · aba "${A.sheet.sheetName}"`);
+  setTitle('Dashboard');
   c.innerHTML = `
     ${HOST && HOST.asaDashboard ? dashSwitchHtml('ct') : ''}
     <div class="dx dx-ct">
@@ -5660,7 +5717,7 @@ function renderDashboard(c) {
   const A = analyzeSheet(main);
   if (ctDashHas(A)) return renderCtDashboard(c, A, main);
   const total = A.rows.length;
-  setTitle('Dashboard', `Indicadores de ${labelOf(A.sheet)} · aba "${A.sheet.sheetName}"`);
+  setTitle('Dashboard');
 
   // ---- KPIs
   const kpis = [kpiCard('Total de registros', nf.format(total), `na aba ${esc(A.sheet.sheetName)}`, '#2f5f8a', ICONS.file)];
@@ -5867,7 +5924,7 @@ function renderTable(c, name) {
   const sheet = sheetOf(name);
   if (!sheet) { setTitle('Tabela'); c.innerHTML = emptyHtml('Tabela não encontrada na API.'); return; }
   const ts = tableState(name);
-  setTitle(labelOf(sheet), `aba "${sheet.sheetName}" · colunas ${sheet.range}`);
+  setTitle(labelOf(sheet), sheet.sheetName === 'Controle' ? 'Consultas Técnicas' : `aba "${sheet.sheetName}" · colunas ${sheet.range}`);
   const ff = filterableFields(name);
   const { dateField } = filterRows(name);
   const dateHeader = dateField ? fieldHeader(sheet, dateField) : '';
@@ -5929,7 +5986,13 @@ function drawTableBody(name) {
   const hiddenCount = sheet.fields.length - cols.length;
   const toggleTitle = ts.showAll ? 'Ocultar as colunas de datas, Respondida por e Gerou revisão' : `Mostrar ${hiddenCount} colunas ocultas (datas, Respondida por e Gerou revisão)`;
   const toggle = hasToggle ? `<th class="col-toggle"><button type="button" class="col-toggle-btn" id="tcols" title="${toggleTitle}">${ts.showAll ? '−' : '+'}</button></th>` : '';
-  const head = cols.map((f) => {
+  const head = cols.map((f, i) => {
+    if (i === 0) {
+      const on = ts.sort && ts.sort.field === f.field;
+      const dirCls = on ? (ts.sort.dir > 0 ? ' asc' : ' desc') : '';
+      const tip = on && ts.sort.dir > 0 ? 'Ordenar de forma decrescente' : 'Ordenar de forma crescente';
+      return `<th class="th-sortable" title="${f.readOnly ? 'Calculado pela planilha' : ''}"><span class="th-sort-wrap">${esc(f.header)}<button type="button" class="sort-btn${dirCls}" data-sortbtn="${esc(f.field)}" title="${tip}" aria-label="${tip}"><svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path class="up" d="M8 1.5l4.2 5H3.8z"/><path class="dn" d="M8 14.5l-4.2-5h8.4z"/></svg></button></span></th>`;
+    }
     const s = ts.sort && ts.sort.field === f.field ? `<span class="sort">${ts.sort.dir > 0 ? '▲' : '▼'}</span>` : '';
     return `<th data-sort="${esc(f.field)}" title="${f.readOnly ? 'Calculado pela planilha' : ''}">${esc(f.header)}${s}</th>`;
   }).join('');
@@ -5952,6 +6015,12 @@ function drawTableBody(name) {
     </div>`;
 
   if ($('#tcols')) $('#tcols').addEventListener('click', () => { ts.showAll = !ts.showAll; drawTableBody(name); });
+  $$('#twrap [data-sortbtn]').forEach((b) => b.addEventListener('click', (e) => {
+    e.stopPropagation();
+    const f = b.dataset.sortbtn;
+    ts.sort = { field: f, dir: ts.sort && ts.sort.field === f && ts.sort.dir > 0 ? -1 : 1 };
+    drawTableBody(name);
+  }));
   $$('#twrap th[data-sort]').forEach((th) => th.addEventListener('click', () => {
     const f = th.dataset.sort;
     if (!ts.sort || ts.sort.field !== f) ts.sort = { field: f, dir: 1 };
