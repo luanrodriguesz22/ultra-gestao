@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1" />
   <meta charset="utf-8" />
   <title>Ultra Gestão</title>
+  <link rel="icon" id="favicon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 72 72'%3E%3Crect width='72' height='72' rx='16' fill='%230d1a2c'/%3E%3Cg transform='translate(36 37) scale(.88) translate(-36 -36.5)'%3E%3Cpath fill='%23fff' d='M11 26.5L25 20V44a11 11 0 0 0 22 0V19l14-6.5V44a25 25 0 0 1-50 0z'/%3E%3Cpath fill='%2357aed8' d='M47 11l14.5-7v4.75L47 15z'/%3E%3C/g%3E%3C/svg%3E" />
   <!-- GERADO por UltraCRM/scripts/build-web.js a partir de src/styles.css + src/motion.css + web/web.css + src/theme.css. Não edite aqui: edite a origem e rode "npm run build:web". -->
 <style>
 :root {
@@ -2022,6 +2023,13 @@ td.muted { color: var(--muted); font-size: 12px; }
     return `<div class="gate-brand gate-ultra"><div class="brand-lockup" role="img" aria-label="Ultra Gestão Integrada"><i class="brand-mark"></i><b class="brand-sub" aria-hidden="true">Gestão Integrada</b></div></div>`;
   }
   function applyBrand() {
+    // Aba do navegador: usa o Ícone enviado pelo administrador; sem ele, o símbolo U padrão do index.html.
+    const fav = document.getElementById('favicon');
+    if (fav) {
+      if (!fav.dataset.padrao) fav.dataset.padrao = fav.getAttribute('href');
+      fav.setAttribute('type', brand.icone ? (brand.icone.match(/^data:([^;,]+)/) || [])[1] || 'image/png' : 'image/svg+xml');
+      fav.setAttribute('href', brand.icone || fav.dataset.padrao);
+    }
     const el = document.querySelector('.sidebar .brand');
     if (el) {
       el.querySelectorAll('.brand-img').forEach((x) => x.remove());
@@ -5200,7 +5208,7 @@ window.__nav = navigate; // usado por testes automatizados em desenvolvimento
 function setTitle(title, subtitle = '') {
   $('#pageTitle').textContent = title;
   $('#pageSubtitle').textContent = subtitle;
-  document.title = title + ' · Ultra Gestão';
+  document.title = 'Ultra Gestão'; // aba do navegador: sempre só o nome do app
 }
 
 function render() {
