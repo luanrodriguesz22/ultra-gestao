@@ -849,6 +849,18 @@ html[data-modo="escuro"] table.data th .sort-btn { color: #57aed8; }
 .sidebar > .collapse-btn.edge:focus-visible { outline: 2px solid #57aed8; outline-offset: 2px; }
 .sidebar > .collapse-btn.edge svg { width: 15px; height: 15px; fill: none; stroke: #0d1a2c; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
 
+/* ---- Obras liberadas por usuário (Usuários ▸ editar) ---- */
+.check { display: flex; align-items: center; gap: 8px; font-size: 13.5px; cursor: pointer; padding: 3px 0; }
+.check input { width: 16px; height: 16px; margin: 0; accent-color: var(--primary); }
+.check input:disabled + span { opacity: .6; }
+.u-obras { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 2px 14px; margin: 6px 0 4px 24px; }
+
+/* ---- Aviso de privacidade (tela de login) ---- */
+.gate-privacy { margin-top: 14px; font-size: 12px; color: var(--muted); }
+.gate-privacy summary { cursor: pointer; font-weight: 600; color: var(--primary-txt, var(--primary)); }
+.gate-privacy p { margin: 8px 0 0; line-height: 1.5; }
+.gate-privacy[open] { max-height: 230px; overflow: auto; padding-right: 4px; }
+
 /* Ultra Gestão — tema visual (estilo HeroUI v3) + Aparência configurável.
    Carregado POR ÚLTIMO (desktop: depois de styles.css e motion.css; web: depois de web.css).
    <html data-modo="claro|escuro" data-fundo="normal|ceu|menta|agua|aco|limao|areia|pessego|rosa|pedra">
@@ -1942,6 +1954,7 @@ html[data-modo="escuro"] .dz ~ .dx .dx-card { box-shadow: 0 0 0 1px rgba(255, 25
     const g = gate(`
       <h2>Selecione a obra</h2>
       <p class="gate-sub">Você pode trocar de obra a qualquer momento pelo seletor no topo da tela.</p>
+      ${obras.length ? '' : '<div class="gate-msg error" style="display:block">Nenhuma obra foi liberada para o seu usuário. Fale com o administrador.</div>'}
       <div class="obra-pick">${obras.map((o) => `<button type="button" class="obra-opt" data-id="${esc(o.id)}">${W_ICONS.building}<span>${esc(o.nome)}</span></button>`).join('')}</div>`);
     g.querySelectorAll('.obra-opt').forEach((b) => b.addEventListener('click', () => {
       setObra(obras.find((o) => o.id === b.dataset.id), false);
@@ -2060,6 +2073,14 @@ html[data-modo="escuro"] .dz ~ .dx .dx-card { box-shadow: 0 0 0 1px rgba(255, 25
     try { await fn(); } catch (err) { gateMsg(g, err.message); } finally { btn.disabled = false; btn.textContent = btnText; }
   }
 
+  /** Aviso de privacidade (LGPD) exibido na tela de login. */
+  const PRIVACY_HTML = `<details class="gate-privacy"><summary>Aviso de privacidade (LGPD)</summary>
+      <p><strong>Quais dados:</strong> nome, e-mail, empresa, cargo e perfil informados no seu cadastro; o que você registra no app (consultas técnicas, ASAs, respostas, imagens e anexos); e o registro de acessos e ações (data, hora e operação).</p>
+      <p><strong>Para quê:</strong> controlar o acesso ao sistema, identificar quem cadastrou, respondeu ou aprovou cada documento da obra e manter o histórico técnico e contratual do empreendimento.</p>
+      <p><strong>Onde e por quanto tempo:</strong> em planilhas e pastas Google (Google Workspace) da empresa responsável pela gestão da obra, guardados enquanto durar a obra e pelo prazo legal de guarda dos documentos técnicos e contratuais. Os dados não são vendidos nem usados para publicidade.</p>
+      <p><strong>Seus direitos:</strong> você pode pedir acesso, correção ou exclusão dos seus dados ao administrador do sistema. Registros técnicos já emitidos podem ser mantidos quando a lei ou o contrato exigirem.</p>
+    </details>`;
+
   function showLogin(message, kind) {
     const g = gate(`
       <h2>Entrar</h2>
@@ -2070,7 +2091,8 @@ html[data-modo="escuro"] .dz ~ .dx .dx-card { box-shadow: 0 0 0 1px rgba(255, 25
         <div class="field"><label for="gPass">Senha</label><input id="gPass" type="password" autocomplete="current-password" placeholder="Digite sua senha" required /></div>
         <button class="btn btn-primary gate-btn" type="submit">Entrar</button>
       </form>
-      <p class="gate-foot">Esqueceu a senha? Peça ao administrador para redefini-la.</p>`);
+      <p class="gate-foot">Esqueceu a senha? Peça ao administrador para redefini-la.</p>
+      ${PRIVACY_HTML}`);
     gateMsg(g, message, kind || 'error');
     g.querySelector('#gLogin').addEventListener('submit', (e) => {
       e.preventDefault();
@@ -2455,13 +2477,14 @@ html[data-modo="escuro"] .dz ~ .dx .dx-card { box-shadow: 0 0 0 1px rgba(255, 25
     const draw = () => {
       const q = norm($('#uq').value);
       const list = usersCache.filter((u) => !q || [u.name, u.email, u.empresa, u.cargo].some((v) => norm(v).includes(q)));
-      $('#uwrap').innerHTML = list.length ? `<table class="data"><thead><tr><th>Nome</th><th>E-mail</th><th>Empresa</th><th>Cargo</th><th>Perfil</th><th>Situação</th><th>Último acesso</th><th class="actions">Ações</th></tr></thead><tbody>
+      $('#uwrap').innerHTML = list.length ? `<table class="data"><thead><tr><th>Nome</th><th>E-mail</th><th>Empresa</th><th>Cargo</th><th>Perfil</th><th>Obras</th><th>Situação</th><th>Último acesso</th><th class="actions">Ações</th></tr></thead><tbody>
         ${list.map((u) => `<tr data-email="${esc(u.email)}">
           <td><strong>${esc(u.name)}</strong>${u.email === user.email ? ' <span class="chip">você</span>' : ''}</td>
           <td>${esc(u.email)}</td>
           <td>${esc(u.empresa || '—')}</td>
           <td>${esc(u.cargo || '—')}</td>
           <td>${roleBadge(u.role)}</td>
+          <td>${esc(u.obras === '*' ? 'Todas' : (Array.isArray(u.obras) ? u.obras.map((id) => (obras.find((o) => o.id === id) || { nome: id }).nome).join(', ') : '—'))}</td>
           <td>${u.active ? (u.mustChange ? badgeColor('Aguardando 1º acesso', '#d97706') : badgeColor('Ativo', '#059669')) : badgeColor('Desativado', '#dc2626')}</td>
           <td>${esc(fmtDateTime(u.lastLogin))}</td>
           <td class="actions" style="width:130px">
@@ -2499,19 +2522,34 @@ html[data-modo="escuro"] .dz ~ .dx .dx-card { box-shadow: 0 0 0 1px rgba(255, 25
           ${['Visualizador', 'Respondente', 'Solicitante', 'Administrador'].map((r) => `<option ${u && u.role === r ? 'selected' : ''}>${r}</option>`).join('')}</select>
           <div class="help" id="uRoleHelp"></div></div>
         <div class="field"><label for="uActive">Situação</label><select id="uActive"><option value="1" ${!u || u.active ? 'selected' : ''}>Ativo</option><option value="0" ${u && !u.active ? 'selected' : ''}>Desativado</option></select></div>
-        </div>${isNew ? '<p class="help" style="margin-top:14px">Uma senha provisória será gerada e enviada para o e-mail informado, junto com o link de acesso ao app. Ela também é exibida uma única vez aqui. O usuário deverá trocá-la no primeiro acesso.</p>' : ''}</form>`,
+        </div>
+        <div class="field" id="uObrasBox" style="margin-top:14px"><label>Obras que este usuário pode acessar <span class="req">*</span></label>
+          <label class="check"><input type="checkbox" id="uObrasAll" ${u && u.obras === '*' ? 'checked' : ''} /> <span>Todas as obras (inclusive as cadastradas no futuro)</span></label>
+          <div class="u-obras" id="uObrasList">${obras.map((o) => `<label class="check"><input type="checkbox" name="uObra" value="${esc(o.id)}" ${u ? (u.obras === '*' || (Array.isArray(u.obras) && u.obras.includes(o.id)) ? 'checked' : '') : (obra && o.id === obra.id ? 'checked' : '')} /> <span>${esc(o.nome)}</span></label>`).join('')}</div>
+          <div class="help">Usuários de outras empresas devem ver só as obras em que atuam. O Administrador sempre acessa todas.</div></div>${isNew ? '<p class="help" style="margin-top:14px">Uma senha provisória será gerada e enviada para o e-mail informado, junto com o link de acesso ao app. Ela também é exibida uma única vez aqui. O usuário deverá trocá-la no primeiro acesso.</p>' : ''}</form>`,
       foot: `<button class="btn btn-ghost" id="ucancel">Cancelar</button><button class="btn btn-primary" id="usave">${ICONS.save} ${isNew ? 'Criar usuário' : 'Salvar'}</button>`,
     });
-    const help = () => { $('#uRoleHelp').textContent = ROLE_DESC[$('#uRole').value] || ''; };
+    const syncObras = () => {
+      const admin = $('#uRole').value === 'Administrador';
+      const all = admin || $('#uObrasAll').checked;
+      $('#uObrasAll').disabled = admin;
+      if (admin) $('#uObrasAll').checked = true;
+      $$('#uObrasList input').forEach((i) => { i.disabled = all; if (all) i.checked = true; });
+    };
+    const help = () => { $('#uRoleHelp').textContent = ROLE_DESC[$('#uRole').value] || ''; syncObras(); };
     $('#uRole').addEventListener('change', help); help();
+    $('#uObrasAll').addEventListener('change', syncObras);
+    const pickedObras = () => ($('#uRole').value === 'Administrador' || $('#uObrasAll').checked ? '*' : $$('#uObrasList input:checked').map((i) => i.value));
     $('#ucancel').addEventListener('click', closeModal);
     const save = async () => {
       try {
+        const obrasSel = pickedObras();
+        if (obrasSel !== '*' && !obrasSel.length) { toast('Selecione ao menos uma obra para o usuário.', 'error'); return; }
         $('#usave').disabled = true;
         const r = await withLoading('Salvando usuário…', () => rpc('users.save', {
           isNew, originalEmail: u ? u.email : '', name: $('#uName').value, email: $('#uEmail').value,
           role: $('#uRole').value, active: $('#uActive').value === '1',
-          empresa: $('#uEmpresa').value, cargo: $('#uCargo').value,
+          empresa: $('#uEmpresa').value, cargo: $('#uCargo').value, obras: obrasSel,
         }));
         closeModal();
         if (r.tempPassword) showTempPassword(r.user, r.tempPassword, 'Usuário criado', r);
@@ -3277,6 +3315,8 @@ html[data-modo="escuro"] .dz ~ .dx .dx-card { box-shadow: 0 0 0 1px rgba(255, 25
         </div>
       </div>`;
     const up = makeUploader($('#fImgs', pane), isNew ? [] : ct.imagens || []);
+    // Identifica este envio: se chegar duas vezes (clique duplo, nova tentativa), o servidor cria uma CT só.
+    const requestId = (window.crypto && crypto.randomUUID ? crypto.randomUUID() : Date.now().toString(36) + Math.random().toString(36).slice(2, 12));
     $('#fCancel', pane).addEventListener('click', () => {
       up.destroy();
       if (isNew) { fstate.sel = null; renderFormPage($('#content')); } else if (afterSave) afterSave();
@@ -3295,7 +3335,7 @@ html[data-modo="escuro"] .dz ~ .dx .dx-card { box-shadow: 0 0 0 1px rgba(255, 25
       btn.disabled = true;
       try {
         if (isNew) {
-          const r = await withLoading('Cadastrando CT na planilha…', () => W().rpc('ct.create', { data: payload, images: up.getNew() }));
+          const r = await withLoading('Cadastrando CT na planilha…', () => W().rpc('ct.create', { data: payload, images: up.getNew(), requestId }));
           (r.warnings || []).forEach((w) => toast(w, 'warn', 7000));
           toast(`${r.id} cadastrada. Status: ${ST.ANALISE}.`);
           up.destroy();
@@ -4576,6 +4616,8 @@ html[data-modo="escuro"] .dz ~ .dx .dx-card { box-shadow: 0 0 0 1px rgba(255, 25
     $('#aCancel').addEventListener('click', () => { up.destroy(); navigate(isNew ? 'asa' : 'asa:' + r.id); });
     $('#asaForm').addEventListener('submit', (e) => e.preventDefault());
     $('#aInfoLink').addEventListener('click', (e) => { e.preventDefault(); up.destroy(); navigate('info'); });
+    // Identifica este envio: se chegar duas vezes (clique duplo, nova tentativa), o servidor cria uma ASA só.
+    const requestId = (window.crypto && crypto.randomUUID ? crypto.randomUUID() : Date.now().toString(36) + Math.random().toString(36).slice(2, 12));
     $('#aSave').addEventListener('click', async () => {
       const payload = {
         responsavelTecnico: val('#aRt'), prazo: val('#aPrazo'),
@@ -4599,7 +4641,7 @@ html[data-modo="escuro"] .dz ~ .dx .dx-card { box-shadow: 0 0 0 1px rgba(255, 25
       btn.disabled = true;
       try {
         if (isNew) {
-          const res = await withLoading('Cadastrando ASA na planilha…', () => W().rpc('asa.create', { data: payload, images: up.getNew() }));
+          const res = await withLoading('Cadastrando ASA na planilha…', () => W().rpc('asa.create', { data: payload, images: up.getNew(), requestId }));
           (res.warnings || []).forEach((w) => toast(w, 'warn', 7000));
           toast(`${res.id} cadastrada e enviada para análise de AMT/CMAT.`);
           up.destroy(); listCache = null;
@@ -6800,7 +6842,11 @@ function renderSettings(c) {
     e.preventDefault();
     const partial = { apiUrl: $('#sUrl').value };
     if ($('#sKey').value.trim()) partial.apiKey = $('#sKey').value;
-    state.config = await window.ultra.setConfig(partial);
+    try {
+      state.config = await window.ultra.setConfig(partial);
+    } catch (err) {
+      return toast(String((err && err.message) || err).replace(/^Error invoking remote method '[^']+': (Error: )?/, ''), 'error', 8000);
+    }
     toast('Configurações salvas.');
     const ok = await refreshAll();
     if (ok) navigate('dashboard');
